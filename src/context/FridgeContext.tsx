@@ -34,7 +34,7 @@ interface FridgeContextValue {
     source: FoodItem['source'],
     purchaseDate: string,
   ) => void;
-  setRemaining: (itemId: string, remaining: number) => void;
+  setRemaining: (itemId: string, remaining: number, measurement?: { id: string; parts: number[] }) => void;
   removeItem: (itemId: string, outcome: 'consumed' | 'discarded') => void;
   savePersonalExpiry: (item: FoodItem, expiry: string | null, source: EditSource | null, personalAverage?: boolean) => void;
   refreshPersonalExpiry: () => void;
@@ -78,12 +78,12 @@ export function FridgeProvider({ children }: { children: React.ReactNode }) {
     },[]);
 
   // 남은 양 조절: 화면에 바로 반영하고 기기(SQLite)에 저장한다
-  const setRemaining = useCallback((itemId: string, remaining: number) => {
-    feedbackStore.setRemaining(itemId, remaining);
+  const setRemaining = useCallback((itemId: string, remaining: number, measurement?: { id: string; parts: number[] }) => {
+    if (!feedbackStore.setRemaining(itemId, remaining, measurement)) return;
     setFridgeItems((prev) =>
       prev.map((item) =>
         item.id === itemId
-          ? { ...item, remainingQuantity: Math.max(0, Math.min(item.totalQuantity, remaining)) }
+          ? { ...item, remainingQuantity: Math.max(0, Math.min(item.totalQuantity, remaining)), measuredBananaParts: measurement?.parts }
           : item,
       ),
     );

@@ -20,6 +20,9 @@
       "distribution": "internal",
       "autoIncrement": true,
       "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://capstone7-fridge.alwaysdata.net"
+      },
       "android": {
         "buildType": "apk"
       }

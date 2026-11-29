@@ -15,6 +15,7 @@ import sqlite3
 import time
 import uuid
 from dev_api import API, ApiError, canonical, fields
+from banana_measurements import BananaMeasurements
 
 
 def digest(value):
@@ -27,6 +28,7 @@ class ServiceAPI(API):
         if not 1 <= session_days <= 365:
             raise ValueError('session_days must be in 1..365')
         self.session_days = session_days  # Credential lifetime, not a food-statistics threshold.
+        self.bananas = BananaMeasurements(self.connect)
         with self.connect() as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS service_users(owner TEXT PRIMARY KEY, label TEXT NOT NULL);
@@ -109,6 +111,15 @@ class ServiceAPI(API):
                 return 200, dict(signedOut=True)
             if method == 'GET' and path == '/v1/me':
                 return 200, dict(ownerId=self.owner(token), mode='service')
+            if method == 'POST' and path == '/v1/banana-measurements':
+                return 200, self.bananas.submit(token, body)
+            banana = re.fullmatch(r'/v1/me/banana-measurements/([A-Za-z0-9_-]{1,200})(/pair)?', path)
+            if banana:
+                item_id, pairing = banana.groups()
+                if method == 'POST' and pairing:
+                    return 200, self.bananas.pair(self.owner(token), item_id, body)
+                if method == 'GET' and not pairing:
+                    return 200, self.bananas.latest(self.owner(token), item_id)
             allowed = (path == '/v1/me/personal-statistics' and method == 'GET') or (
                 re.fullmatch(r'/v1/me/personal-items/[A-Za-z0-9_-]{1,200}', path) and method in ('GET', 'PUT'))
             if not allowed:

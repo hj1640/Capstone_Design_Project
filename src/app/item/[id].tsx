@@ -8,6 +8,8 @@ import { Card } from '@/components/Card';
 import { ExpiryEditor } from '@/components/ExpiryEditor';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ProgressBar } from '@/components/ProgressBar';
+import { BananaMeasurement } from '@/components/BananaMeasurement';
+import { formatBananaQuantity, formatMeasuredBananas } from '@/utils/bananaQuantity';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { FoodItem } from '@/types/food';
 
@@ -25,6 +27,7 @@ export default function ItemDetailScreen() {
   }
 
   const status = computeStatus(item.purchaseDate, item.expectedExpiryDate);
+  const bananaCount = item.standardName === '바나나' && item.unit === '개';
 
   function handleFinish(outcome: 'consumed' | 'discarded') {
     Alert.alert(
@@ -72,7 +75,10 @@ export default function ItemDetailScreen() {
       </Card>
 
       <Card style={{ marginTop: spacing.lg }}>
-        <RemainingControl item={item} onChange={(value) => setRemaining(item.id, value)} />
+        <RemainingControl item={item} bananaCount={bananaCount} onChange={(value) => setRemaining(item.id, value)} />
+        {bananaCount && (item.totalQuantity === 1 || item.totalQuantity === 2) && (
+          <BananaMeasurement key={item.id} itemId={item.id} fruitCount={item.totalQuantity} save={setRemaining} />
+        )}
       </Card>
 
       <Card style={{ marginTop: spacing.lg }}>
@@ -99,21 +105,22 @@ export default function ItemDetailScreen() {
 
 // 남은 양: 비율 버튼(0·25·50·75·100%)은 정확히 그 비율로 맞춘다 (1개짜리도 0.5개처럼 나눠서 기록).
 // −/+는 4개 이상 개수 단위면 1개씩, 그 외(1~3개, g·ml 등)는 전체의 25%씩.
-function RemainingControl({ item, onChange }: { item: FoodItem; onChange: (value: number) => void }) {
+function RemainingControl({ item, bananaCount, onChange }: { item: FoodItem; bananaCount: boolean; onChange: (value: number) => void }) {
   const total = item.totalQuantity;
   const remaining = item.remainingQuantity ?? total;
   const countable = ['개', '마리', '팩', '봉'].includes(item.unit);
   const step = countable && total >= 4 ? 1 : total * 0.25;
   const format = (value: number) => String(Math.round(value * 100) / 100);
   const ratio = total > 0 ? remaining / total : 0;
+  const measured = bananaCount && item.measuredBananaParts;
+  const amount = measured ? formatMeasuredBananas(measured) : formatBananaQuantity(remaining);
   const clamp = (value: number) => Math.max(0, Math.min(total, Math.round(value * 100) / 100));
   return (
     <View>
       <View style={styles.remainHeader}>
-        <Text style={styles.sectionTitle}>남은 양</Text>
+        <Text style={styles.sectionTitle}>{measured ? '남은 양 (부피 추정)' : '남은 양'}</Text>
         <Text style={styles.remainValue}>
-          {format(remaining)} / {format(total)}
-          {item.unit} ({Math.round(ratio * 100)}%)
+          {bananaCount ? amount : `${format(remaining)} / ${format(total)}${item.unit} (${Math.round(ratio * 100)}%)`}
         </Text>
       </View>
       <ProgressBar ratio={ratio} />
@@ -129,7 +136,7 @@ function RemainingControl({ item, onChange }: { item: FoodItem; onChange: (value
               style={[styles.qtyButton, selected && styles.qtyButtonActive]}
               onPress={() => onChange(clamp(total * r))}
             >
-              <Text style={[styles.qtyButtonText, selected && styles.qtyButtonTextActive]}>{r * 100}%</Text>
+            <Text style={[styles.qtyButtonText, selected && styles.qtyButtonTextActive]}>{bananaCount ? formatBananaQuantity(clamp(total * r)) : `${r * 100}%`}</Text>
             </Pressable>
           );
         })}

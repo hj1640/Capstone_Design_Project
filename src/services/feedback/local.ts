@@ -68,6 +68,24 @@ export function setPersonalAppActive(value:boolean) {
   controller.setActive(value);
 }
 
+export async function requestBananaPairCode(itemId: string, fruitCount: number): Promise<string> {
+  const connection = sessions.client();
+  if (!connection) throw new Error('개인 기록 화면에서 서버를 먼저 연결해 주세요.');
+  const response = await connection.transport('POST', `/v1/me/banana-measurements/${encodeURIComponent(itemId)}/pair`, { fruitCount });
+  if (response.status !== 200 || typeof response.body.pairCode !== 'string') {
+    throw new Error('측정 연결 코드를 발급하지 못했어요.');
+  }
+  return response.body.pairCode;
+}
+
+export async function readBananaMeasurement(itemId: string) {
+  const connection = sessions.client();
+  if (!connection) return undefined;
+  const response = await connection.transport('GET', `/v1/me/banana-measurements/${encodeURIComponent(itemId)}`);
+  if (response.status !== 200) throw new Error('측정 결과를 확인하지 못했어요.');
+  return response.body;
+}
+
 export function developmentTransport(url:string,token:string): Transport {
   const base=serverOrigin(url,__DEV__);
   return async(method,path,body,key)=>{
