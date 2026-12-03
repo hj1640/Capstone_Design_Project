@@ -4,9 +4,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useFridge } from '@/context/FridgeContext';
 import { signIn, type Auth } from '@/services/hardware/firebase';
-import { ANGLES, VIEWS, createSession, readSession, requestCapture, type Session } from '@/services/hardware/capture';
+import { angleForStep, VIEWS, createSession, readSession, requestCapture, type Session } from '@/services/hardware/capture';
 import { colors } from '@/constants/theme';
-const WAITING = ['pending','capturing','uploading','ready_for_inference','processing'];
+const WAITING = ['pending','capturing','uploading'];
 export default function HardwareCaptureScreen() {
   const {id} = useLocalSearchParams<{id:string}>();
   const {fridgeItems}=useFridge();
@@ -41,7 +41,7 @@ export default function HardwareCaptureScreen() {
   if(!item||!id)return <Text style={styles.text}>품목을 찾을 수 없습니다.</Text>;
   return <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
     <Text style={styles.title}>{item.standardName} · 카메라 측정</Text>
-    <Text style={styles.text}>개발용 기능입니다. 실제 장치 응답이 있어야 진행되며 기존 잔여량은 변경하지 않습니다.</Text>
+    <Text style={styles.text}>카메라 1대로 위쪽 1장과 측면 8장을 촬영합니다. 실제 업로드 성공 후 다음 단계로 이동하며 기존 잔여량은 변경하지 않습니다.</Text>
     {!auth?<View style={styles.card}>
       <Text style={styles.text}>Firebase HW 테스트 계정 로그인</Text>
       <TextInput style={styles.input} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} placeholder="이메일"/>
@@ -62,12 +62,13 @@ export default function HardwareCaptureScreen() {
         <Text style={styles.title}>{session.imageCount}/9장 · {session.mode}</Text>
         <Text style={styles.text}>상태: {session.status}</Text>
         {VIEWS.map((v,i)=><Text key={v} style={styles.text}>{i<session.imageCount?'완료':'대기'} · {v}</Text>)}
-        {session.status==='waiting_angle'&&session.step<8&&<>
-          <Text style={styles.title}>회전판을 {ANGLES[session.step]}°에 맞춰주세요.</Text>
-          <Text style={styles.text}>{session.step===0?'위쪽 1장 + 측면 1장':'측면 1장'} · 회전판이 멈춘 후 촬영</Text>
-          <Button title={`${ANGLES[session.step]}° 촬영 요청`} disabled={busy} onPress={()=>void run(async()=>{try{await requestCapture(auth,session);}finally{setSession(await readSession(auth,session.id,id));}})}/>
+        {session.status==='waiting_angle'&&session.step<VIEWS.length&&<>
+          <Text style={styles.title}>{session.step===0?'위쪽 촬영':`측면 ${angleForStep(session.step)}° 촬영`}</Text>
+          <Text style={styles.text}>{session.step===0?'카메라를 위쪽에 설치하고 회전판을 0°에 맞춰주세요.':session.step===1?'카메라를 측면으로 이동하여 고정하고 회전판을 0°에 유지하세요.':`카메라를 움직이지 말고 회전판을 ${angleForStep(session.step)}°로 돌려주세요.`} · 움직임이 멈춘 후 촬영</Text>
+          <Button title={session.step===0?'위쪽 사진 촬영':`${angleForStep(session.step)}° 측면 촬영`} disabled={busy} onPress={()=>void run(async()=>{try{await requestCapture(auth,session);}finally{setSession(await readSession(auth,session.id,id));}})}/>
         </>}
-        {WAITING.includes(session.status)&&<Text style={styles.text}>장치 또는 분석 프로그램의 응답을 기다리는 중입니다. 5초마다 상태를 조회합니다.</Text>}
+        {WAITING.includes(session.status)&&<Text style={styles.text}>촬영 또는 Drive 업로드 응답을 기다리는 중입니다. 5초마다 상태를 조회합니다.</Text>}
+        {session.status==='ready_for_inference'&&<Text style={styles.text}>사진 9장 Google Drive 업로드 완료. AI 분석은 별도로 진행합니다.</Text>}
         {session.status==='failed'&&<Text style={styles.error}>실패: {session.error||'장치 로그를 확인하세요.'}</Text>}
         {session.status==='completed'&&<Text style={styles.text}>분석 완료 상태 수신. 결과 반영은 후속 단계입니다.</Text>}
         <Button title="상태 새로고침" disabled={busy} onPress={()=>void run(async()=>setSession(await readSession(auth,session.id,id)))}/>
