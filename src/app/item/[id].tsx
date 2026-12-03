@@ -117,7 +117,7 @@ function RemainingControl({ item, bananaCount, onChange }: { item: FoodItem; ban
   const total = item.totalQuantity;
   const remaining = item.remainingQuantity ?? total;
   const countable = ['개', '마리', '팩', '봉'].includes(item.unit);
-  const step = countable && total >= 4 ? 1 : total / 3;
+  const step = countable && total >= 4 ? 1 : total * 0.25;
   const format = (value: number) => String(Math.round(value * 100) / 100);
   const ratio = total > 0 ? remaining / total : 0;
   const measured = bananaCount && item.measuredBananaParts;
@@ -133,7 +133,7 @@ function RemainingControl({ item, bananaCount, onChange }: { item: FoodItem; ban
       </View>
       <ProgressBar ratio={ratio} />
       <View style={styles.qtyControlRow}>
-        {[0, 1 / 3, 2 / 3, 1].map((r) => {
+        {[0, 0.25, 0.5, 0.75, 1].map((r) => {
           const selected = Math.abs(ratio - r) < 0.001;
           return (
             <Pressable
