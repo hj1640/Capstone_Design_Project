@@ -117,7 +117,7 @@ function RemainingControl({ item, bananaCount, onChange }: { item: FoodItem; ban
   const total = item.totalQuantity;
   const remaining = item.remainingQuantity ?? total;
   const countable = ['개', '마리', '팩', '봉'].includes(item.unit);
-  const step = countable && total >= 4 ? 1 : total * 0.25;
+  const step = countable && total >= 4 ? 1 : total / 3;
   const format = (value: number) => String(Math.round(value * 100) / 100);
   const ratio = total > 0 ? remaining / total : 0;
   const measured = bananaCount && item.measuredBananaParts;
