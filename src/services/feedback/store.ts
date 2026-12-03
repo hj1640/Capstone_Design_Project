@@ -12,6 +12,7 @@ export interface RecordValue {
   hidden?: boolean;
   history?: PurchaseHistoryEntry;
   personalAverage?: boolean;
+  bananaMeasurementId?: string;
 }
 interface Job {
   id: string;
@@ -85,7 +86,8 @@ export function createFeedbackStore(storage: Storage, newId: ()=>string) {
       const record: RecordValue={item,baseExpiry:previous ? previous.baseExpiry : item.expectedExpiryDate,expiry,source,
         revision:(previous?.revision ?? 0)+1,serverRevision:previous?.serverRevision ?? 0,
         history:previous?.history ? {...previous.history,standardName:item.standardName,date:item.purchaseDate} : undefined,
-        hidden:previous?.hidden,personalAverage:personalAverage ?? previous?.personalAverage};
+        hidden:previous?.hidden,personalAverage:personalAverage ?? previous?.personalAverage,
+        bananaMeasurementId:previous?.bananaMeasurementId};
       state.records[item.id]=record;
       if(personalAverage===undefined) state.jobs.push({id:newId(),kind:'edit',itemId:item.id,snapshot:JSON.parse(JSON.stringify(record)),status:'pending'});
       write(state);
@@ -104,12 +106,16 @@ export function createFeedbackStore(storage: Storage, newId: ()=>string) {
       const state=read(); cancelSubmissions(state,itemId); write(state);
     },
     // 남은 양만 바꾼다 (서버 전송·평균과 무관한 기기 내 기록이라 동기화 작업을 만들지 않음)
-    setRemaining(itemId: string,remaining: number) {
+    setRemaining(itemId: string,remaining: number,measurement?: {id: string; parts: number[]}) {
       if (!Number.isFinite(remaining) || remaining<0) throw new Error('남은 양을 확인해 주세요');
       const state=read(),record=state.records[itemId];
-      if (!record) return;
-      record.item={...record.item,remainingQuantity:Math.min(remaining,record.item.totalQuantity)};
+      if (measurement && (!record || record.hidden || record.bananaMeasurementId===measurement.id)) return false;
+      if (!record) return true;
+      record.item={...record.item,remainingQuantity:Math.min(remaining,record.item.totalQuantity),
+        measuredBananaParts:measurement?.parts};
+      if (measurement) record.bananaMeasurementId=measurement.id;
       write(state);
+      return true;
     },
     hide(item: FoodItem) {
       const state=read(); cancelSubmissions(state,item.id);
@@ -124,6 +130,7 @@ export function createFeedbackStore(storage: Storage, newId: ()=>string) {
         else merged.set(id,{...(merged.get(id) ?? record.item),standardName:record.item.standardName,
           purchaseDate:record.item.purchaseDate,isOpened:record.item.isOpened,storageType:record.item.storageType,
           remainingQuantity:record.item.remainingQuantity ?? record.item.totalQuantity,
+          measuredBananaParts:record.item.measuredBananaParts,
           expectedExpiryDate:record.expiry ?? record.baseExpiry});
       }
       return [...merged.values()];

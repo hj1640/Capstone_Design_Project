@@ -58,6 +58,7 @@ export interface FoodItem {
   isOpened: boolean;
   totalQuantity: number;
   remainingQuantity: number;
+  measuredBananaParts?: number[];
   unit: string;
   consumptionPattern: ConsumptionPattern;
   nutrition: FoodDbEntry['nutrition'];
