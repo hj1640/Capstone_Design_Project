@@ -144,7 +144,7 @@ function RemainingControl({ item, bananaCount, onChange }: { item: FoodItem; ban
               style={[styles.qtyButton, selected && styles.qtyButtonActive]}
               onPress={() => onChange(clamp(total * r))}
             >
-            <Text style={[styles.qtyButtonText, selected && styles.qtyButtonTextActive]}>{bananaCount ? formatBananaQuantity(clamp(total * r)) : `${r * 100}%`}</Text>
+            <Text style={[styles.qtyButtonText, selected && styles.qtyButtonTextActive]}>{bananaCount ? formatBananaQuantity(clamp(total * r)) : `${Math.round(r * 100)}%`}</Text>
             </Pressable>
           );
         })}

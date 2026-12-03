@@ -1,11 +1,11 @@
 import type { MockReceipt, OcrCandidate } from '@/types/food';
 import { mockReceipts } from '@/data/mockReceipts';
 import { mlkitOcrEngine } from './mlkitEngine';
-import { parseReceiptLines, guessStoreName } from './receiptParser';
+import { parseReceiptLines, guessStoreName } from './receiptParser_final';
 import { parseReceiptDate } from './paperReceipt';
 import { matchFoodName } from './foodMatcher';
 
-export { parseReceiptLines, guessStoreName } from './receiptParser';
+export { parseReceiptLines, guessStoreName } from './receiptParser_final';
 export { matchFoodName, warmUpFoodMatcher } from './foodMatcher';
 export { mlkitOcrEngine } from './mlkitEngine';
 
