@@ -133,7 +133,7 @@ function RemainingControl({ item, bananaCount, onChange }: { item: FoodItem; ban
       </View>
       <ProgressBar ratio={ratio} />
       <View style={styles.qtyControlRow}>
-        {[0, 0.25, 0.5, 0.75, 1].map((r) => {
+        {[0, 1 / 3, 2 / 3, 1].map((r) => {
           const selected = Math.abs(ratio - r) < 0.001;
           return (
             <Pressable
