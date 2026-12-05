@@ -44,9 +44,23 @@ yarn-error.*
 .stage0*/
 *.sqlite
 *.sqlite3
+*.sqlite-*
+*.sqlite3-*
 *.db
+*.db-*
 .env
 .env.*
 !.env.example
 credentials.json
 service-account*.json
+
+/assets/models/*
+!/assets/models/.gitkeep
+
+.venv/
+
+# Python experiment caches
+__pycache__/
+.secrets/
+backups/
+*.pyc
